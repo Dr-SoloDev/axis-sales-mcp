@@ -150,6 +150,11 @@ Stages: `lead` · `qualified` · `proposal` · `negotiation` · `won` · `lost`
 
 > *"We don't choose the fastest path — we choose the safest path.
 > Speed without control, in business, is catastrophe."*
+>
+> *"Having brakes doesn't slow us down — it lets us dare to accelerate
+> faster, because we know we can stop ourselves at any moment. It may
+> not be the safest way, but we remain in control. The decision stays
+> with us."*
 
 1. **No network.** No external connections, no API calls, no built-in LLM.
 2. **Draft-only communication.** `sales_draft_followup` returns
