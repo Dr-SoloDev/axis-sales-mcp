@@ -148,6 +148,9 @@ Stages: `lead` · `qualified` · `proposal` · `negotiation` · `won` · `lost`
 
 ## Safety rules
 
+> *"We don't choose the fastest path — we choose the safest path.
+> Speed without control, in business, is catastrophe."*
+
 1. **No network.** No external connections, no API calls, no built-in LLM.
 2. **Draft-only communication.** `sales_draft_followup` returns
    `sent: false` and stores the draft with status
