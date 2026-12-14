@@ -169,6 +169,7 @@ axis-sales-mcp/
 ├── pyproject.toml                # name=axis-sales-mcp, single dependency: mcp==2.3.0 (Python >=3.10)
 ├── README.md                     # this file
 ├── SOUL.md                       # identity/scope of the Sales department (Sales head)
+├── ROADMAP.md                    # specialist team plan + skills/tools/plugins policy
 ├── data/
 │   ├── pipeline.json             # template: empty deals list (schema v1)
 │   ├── targets.json              # template: monthly target 0 (set your own)
