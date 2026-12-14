@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "axis-sales-mcp"
+version = "0.1.0"
+description = "Standalone Sales MCP server (stdio) -- pipeline answers from local files, sends nothing, every draft requires human review"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "SoloCorp Organization (Dr-SoloDev)" }]
+keywords = ["mcp", "sales", "pipeline", "crm", "agents", "local-first"]
+
+# Only dependency: the MCP Python SDK (>=2.3 API used in SoloCorp OS,
+# mcp.server.mcpserver.MCPServer), pinned to the version used in the monorepo.
+dependencies = [
+  "mcp==2.3.0",
+]
+
+[project.scripts]
+axis-sales-mcp = "mcp_server:main"
+
+[tool.setuptools]
+py-modules = ["mcp_server"]

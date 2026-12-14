@@ -1,0 +1,8 @@
+{
+  "_meta": {
+    "schema_version": 1,
+    "currency": "USD",
+    "note": "Empty on purpose -- add real deals here (or via sales_import_deals). Tools report zeros, never invented deals."
+  },
+  "deals": []
+}

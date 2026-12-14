@@ -1,0 +1,7 @@
+{
+  "_meta": {
+    "schema_version": 2,
+    "note": "Owner/CMO confirms which signals define a good prospect. Tools only read this file; confirmation is an edit here, not a tool write. Schema v2 rows may carry code/value_text/value_num/observed_at/source_url."
+  },
+  "signals": []
+}

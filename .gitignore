@@ -1,0 +1,18 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.coverage
+.coverage.json
+
+# Runtime workspace (data templates in data/ stay tracked)
+sales/
+leads/
+drafts/
+logs/
+activities.jsonl
+*.jsonl
