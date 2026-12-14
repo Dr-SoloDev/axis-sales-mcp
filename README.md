@@ -2,102 +2,133 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-%3E%3D3.10-blue?style=flat-square)](pyproject.toml)
-[![MCP](https://img.shields.io/badge/MCP-stdio-orange?style=flat-square)](#mcp-client-config)
-[![Tools](https://img.shields.io/badge/tools-15-%23FF6B35?style=flat-square)](#tools)
+[![MCP](https://img.shields.io/badge/MCP-stdio-orange?style=flat-square)](#2-run-it-in-1-minute-for-developers)
+[![Tools](https://img.shields.io/badge/tools-15-%23FF6B35?style=flat-square)](#tools-by-workflow)
 
-A standalone MCP server that answers pipeline questions from local files —
-deal health, stale deals, forecast, follow-up debt, pre-send checks, reply
-triage and objection prep — over stdio, with no LLM and no network calls.
-It reads (and appends to) a small JSON data contract you own, drafts
-follow-ups for a human to approve, and **sends nothing anywhere**.
+> **Analyze sales data from files on your machine, draft follow-up messages,
+> and never send anything without human approval.**
+
+A standalone MCP server for AI agents (Claude Desktop, OpenCode, and other
+MCP clients). It works fully offline: no built-in LLM, no network calls, and
+all data stays in JSON files on your own machine.
 
 **Author:** Amnat Chaisirum · X: [@AChaisirum](https://x.com/AChaisirum)
 
-> **Safety boundary:** This tool never sends email or messages, never touches
-> an external CRM, and never approves pricing or contracts. Drafts are stored
-> as `awaiting_owner_approval` with a `sha256`, and every v1.1 result carries
-> `requires_human_review: true`. A human decides every send.
+> **Safety boundary:** This server drafts messages and analyzes deals. It
+> sends nothing, touches no external CRM, and approves no pricing or
+> contracts. Every result carries `requires_human_review: true`.
 
 ## Contents
 
-- [Demo](#demo)
-- [What is this](#what-is-this)
-- [Install and run](#install-and-run)
-- [MCP client config](#mcp-client-config)
+- [Why use it (for everyone)](#1-why-use-it-for-everyone)
+- [Start in 1 minute (for developers)](#2-run-it-in-1-minute-for-developers)
+- [Tools by workflow](#tools-by-workflow)
 - [Data contract](#data-contract)
-- [Tools](#tools)
-- [Safety boundary](#safety-boundary)
+- [Safety rules](#safety-rules)
 - [Project structure](#project-structure)
+- [Vision and roadmap](#vision-and-roadmap)
 - [Part of AXIS Framework](#part-of-axis-framework)
 - [Provenance](#provenance)
 - [License](#license)
 
-## Demo
+## 1. Why use it (for everyone)
 
-Demo: planned — no demo video exists yet for this server.
+- **AI helps think, the human presses send.** The server can only draft
+  messages and analyze data — it never emails or messages a customer itself.
+- **Your data does not leak.** Everything runs locally; customer data is
+  never sent to an external server.
+- **Numbers are exact, not made up.** Pipeline totals and deal status are
+  computed deterministically from your own files.
+- **Everything is verifiable.** Drafts and per-lead memory notes carry a
+  `sha256` stamp, so any later edit is detectable.
 
-## What is this
+### How it fits together (workflow)
 
-Sales MCP is the Sales department MCP from SoloCorp OS (original:
-`axis_mcp/departments/sales_mcp.py`) extracted into a standalone repo for use
-with any MCP client (Claude Desktop, OpenCode, other agent frameworks) over
-**stdio transport**.
+```text
+[ JSON data files on your machine ]
+            │
+            ▼
+[ Sales MCP (15 tools) ] ──▶ [ AI agent reads, checks, drafts ]
+            │                            │
+            │                            ▼
+            │              Drafts & recommendations (stored locally)
+            │                            │
+            └──────────────▶ Human reviews and approves every send
+```
 
-- 15 tools, deterministic (no LLM, no network, no API keys held)
-- Pipeline numbers come only from your files — a missing file is reported as
-  `missing_data`, never guessed
-- Follow-up drafts and per-lead memory are written locally with a `sha256`,
-  so they can be verified after the fact
-- Permission scope: writes only inside the workspace data dir (slug +
-  traversal guards on every file path it builds)
+## 2. Run it in 1 minute (for developers)
 
-## Install and run
+**Step 1 — Prepare your data folder and install**
 
 ```bash
+mkdir -p my_sales && cp data/*.json my_sales/
 pip install .
-export SALES_MCP_WORKSPACE=./sales
-python3 mcp_server.py    # waits for an MCP client over stdio (do not type into this terminal)
 ```
 
-First, seed an empty workspace from the templates (the server also creates
-`pipeline.json` on first import, and `activities.jsonl` / `leads/` / `drafts/`
-on first use):
-
-```bash
-mkdir -p sales && cp data/*.json sales/
-```
-
-Alternative — run through a clean venv:
-
-```bash
-python3 -m venv .venv && .venv/bin/pip install . && .venv/bin/axis-sales-mcp
-```
-
-## MCP client config
-
-Let an AI agent call it:
+**Step 2 — Point your AI client (e.g. Claude Desktop) at it**
 
 ```json
 {
   "mcpServers": {
     "sales": {
       "command": "python3",
-      "args": ["/absolute/path/to/axis-sales-mcp/mcp_server.py"],
-      "env": {
-        "SALES_MCP_WORKSPACE": "/absolute/path/to/axis-sales-mcp/sales"
-      }
+      "args": ["/path/to/repo/mcp_server.py"],
+      "env": { "SALES_MCP_WORKSPACE": "/path/to/my_sales" }
     }
   }
 }
 ```
 
-Workspace resolution: `SALES_MCP_WORKSPACE` → `SOLOCORP_WORKSPACE` → `./sales`
-(relative to the folder the server runs from). The workspace is the **data
-dir itself**: it holds `pipeline.json`, `targets.json`, `signals.json`,
-optionally `suppressions.json`, plus runtime `activities.jsonl`, `leads/`,
-and `drafts/`.
+Prefer the installed entrypoint instead? The package also provides the
+`axis-sales-mcp` console script, which reads the same
+`SALES_MCP_WORKSPACE` environment variable. Without the variable, the
+server defaults to `./sales` next to where it runs. See
+[Data contract](#data-contract) for the workspace layout.
+
+## Tools by workflow
+
+Grouped by the order work actually happens — so both humans and agents can
+pick the right tool quickly. Full specifications (exact input schemas and
+return shapes) are in [`TOOLS.md`](TOOLS.md).
+
+### 1 · Monitor & forecast — see the pipeline honestly
+
+| Tool | Inputs | What it does |
+|:-----|:-------|:-------------|
+| `sales_pipeline_summary` | — | Totals by stage/owner/email status, weighted pipeline, open vs closed (honest zeros on an empty pipeline) |
+| `sales_forecast` | `month: str = ""` | Weighted open pipeline + won amount against the `targets.json` monthly target (`coverage` is `null` when the target is 0) |
+| `sales_deal_health` | `deal_id: str` | One deal: stage, idle days, next step, risk flags (`no_next_step`, `stale`, `no_amount`) |
+| `sales_stale_deals` | `days: int = 14` | Open deals untouched for more than N days, stalest first |
+| `sales_followup_debt` *(v1.1)* | `days: int = 14` | Follow-up debt list: no next step, never touched, stale touch, or deadline within 7 days — sorted by value |
+
+### 2 · Data & memory — clean records, per-lead context
+
+| Tool | Inputs | What it does |
+|:-----|:-------|:-------------|
+| `sales_import_deals` *(v1.1)* | `deals: list[dict]` | Merge deals into `pipeline.json` by id (e.g. read by an agent from Sellbird). Invalid entries are reported in `errors[]`; do-not-contact addresses are skipped, never stored |
+| `sales_lead_memory` *(v1.1)* | `deal_id: str`, `mode: str = "read"`, `note: str = ""` | Per-lead append-only memory at `leads/<slug>.md` with SHA-256 — never overwrites existing notes |
+| `sales_log_activity` | `deal_id: str`, `kind: str`, `note: str` | Append one activity line (note/call/email/meeting/proposal; logging an `email` records that a human emailed — this server sends nothing) |
+| `sales_signals` | — | Read-only schema-v2 signal catalog; invalid rows are reported, never silently dropped, and nothing is written |
+
+### 3 · Draft, check & respond — always awaiting human approval
+
+| Tool | Inputs | What it does |
+|:-----|:-------|:-------------|
+| `sales_draft_followup` *(v1.1)* | `deal_id: str`, `tone: str = "professional"` | Drafts a follow-up from the deal + lead memory and stores it under `drafts/`. Stored only, **never sent** (`sent: false`, status `awaiting_owner_approval`) |
+| `sales_pre_send_check` | `deal_id: str`, `subject: str = ""`, `body: str = ""` | Deterministic pre-send gate: verified-email, subject/body presence and length, do-not-contact match, unfilled merge tags, banned phrases, link count, opt-out wording (warns on word count, invisible characters, exclamation marks). Advisory only (`send: false`) |
+| `sales_reply_triage` *(v1.1)* | `request_text: str` | Classifies an inbound reply (`interested`, `pricing_question`, `objection`, `unsubscribe`, `info_request`, …) and flags prompt-injection attempts (EN + Thai patterns) |
+| `sales_objection_prep` *(v1.1)* | `objection_text: str`, `deal_id: str = ""` | Classifies the objection (price/timing/competitor/trust/contract) with risk level and advisory playbook points; legal objections escalate to `attorney_or_owner` |
+| `sales_translate_value` *(v1.1)* | `brief_text: str` | Extractive (no LLM): builds a value-proposition draft only from phrases present in your brief, and reports missing elements instead of inventing them |
+
+### 4 · Department
+
+| Tool | Inputs | What it does |
+|:-----|:-------|:-------------|
+| `sales_department_info` | — | Department head, the 3 specialists, scope, data root, and the control rule |
 
 ## Data contract
+
+Workspace layout (`SALES_MCP_WORKSPACE`, default `./sales`):
 
 | File | Tracked template | Purpose |
 |:-----|:--:|:--------|
@@ -112,34 +143,19 @@ Stages: `lead` · `qualified` · `proposal` · `negotiation` · `won` · `lost`
 `email_status`: `verified` · `risky` · `guess` · `invalid` · `unknown`
 (default `unknown`).
 
-## Tools
+## Safety rules
 
-| Tool | Inputs | What it does | Returns |
-|:-----|:-------|:-------------|:--------|
-| `sales_department_info` | — | Head, the 3 specialists, scope, data root | `{status, department, runtime, head, specialists[], scope, data_root, control_rule, requires_human_review}` |
-| `sales_pipeline_summary` | — | Counts and value by stage/owner/email status, weighted pipeline, open vs closed, bad activity lines | `{status, deals, open_deals, total_amount_usd, weighted_amount_usd, won_amount_usd, lost_amount_usd, by_stage, by_owner[], by_email_status, bad_activity_lines, runtime}` or `{status:"error", error:"missing_data"\|"invalid_data"\|…}` zeros on an empty pipeline |
-| `sales_deal_health` | `deal_id: str` | One deal: stage, idle days (last touch = latest activity or `updated_at`), next step, risk flags (`no_next_step`, `stale` >14d, `no_amount`) | `{status, deal, idle_days, probable, weighted_usd, flags, runtime}` or `{error:"deal_not_found"}` |
-| `sales_stale_deals` | `days: int = 14` (clamped 1–365) | Open deals with no touch for more than N days, stalest first | `{status, threshold_days, count, deals[]}` |
-| `sales_forecast` | `month: str = ""` (defaults to current `YYYY-MM`) | Weighted open pipeline + won against `targets.json` monthly target | `{status, month, target_usd, weighted_open_usd, won_usd, gap_usd, coverage}` (`coverage: null` when target is 0) |
-| `sales_log_activity` | `deal_id: str`, `kind: str`, `note: str` | Appends one line to `activities.jsonl` — history is never edited. Kinds: `note` · `call` · `email` · `meeting` · `proposal` (logging an `email` activity records that a human emailed; this server sends nothing). Note ≤ 500 chars | `{status, logged, activity_id, record, path}` |
-| `sales_pre_send_check` | `deal_id: str`, `subject: str = ""`, `body: str = ""` | Deterministic pre-send gate for one deal — advisory only (`send: false`). Blocks: unverified email, empty subject/body, multi-line subject, subject >80 or body >1200 chars, do-not-contact match, unfilled merge tags, banned phrases, >1 link, no opt-out wording. Warns: body >220 words, invisible characters (stripped before checking), exclamation marks | `{status, deal_id, ok, issues[], warnings[], checks[], send:false, note}` |
-| `sales_signals` | — | Reads the schema-v2 signal catalog and validates every row (`code` UPPER_SNAKE, ISO-8601 `observed_at`, http(s) `source_url`, boolean `confirmed`); invalid rows are reported, never silently dropped. Never writes | `{status, schema_version:2, count, confirmed_count, with_code, observed_count, latest_observed_at, invalid_count, invalid[], signals[], note}` |
-| `sales_import_deals` *(v1.1)* | `deals: list[dict]` (fields incl. `id`/`deal_id`, `title` or `company`/`account`, `stage`, `value_usd`/`amount`, `email`) | Merges deals (e.g. read by an agent from another system) into `pipeline.json` by id — later entries win. Invalid entries land in `errors[]`; do-not-contact addresses are skipped, never stored | `{status, department, imported, skipped, suppressed, errors[], total_deals, requires_human_review}` |
-| `sales_followup_debt` *(v1.1)* | `days: int = 14` | Open deals needing follow-up: no next step, never touched, stale touch, or deadline within 7 days — sorted by value | `{status, department, threshold_days, count, total_value_at_risk, items[], requires_human_review}` |
-| `sales_lead_memory` *(v1.1)* | `deal_id: str`, `mode: str = "read"`, `note: str = ""` | Per-lead append-only memory at `leads/<slug>.md` — never overwrites existing notes | read: `{status, exists, content, sha256}` · append: `{status, mode:"append", path, sha256, bytes}`, always `requires_human_review` |
-| `sales_draft_followup` *(v1.1)* | `deal_id: str`, `tone: str = "professional"` (`professional` \| `brief` \| `friendly`) | Drafts a follow-up from the deal + lead memory and stores it at `drafts/<slug>-<timestamp>.md`. Stored only — **never sent** | `{status:"awaiting_owner_approval", deal_id, tone, draft_text, draft_path, sha256, requires_human_review, sent:false}` |
-| `sales_reply_triage` *(v1.1)* | `request_text: str` | Keyword-classifies an inbound reply (`unsubscribe` → suppress, `objection`, `pricing_question`, `interested`, `info_request`, `other`, `empty`) and flags prompt-injection attempts (EN + Thai patterns) | `{status, department, intent, matched_signals[], prompt_injection_flag, suggested_next_action, requires_human_review, advisory}` |
-| `sales_translate_value` *(v1.1)* | `brief_text: str` | Extractive (no LLM): pulls audience / benefit / feature phrases already present in a brief and reports what is missing (`audience`, `benefit`, `metric`) | `{status, department, audience_hints[], benefit_phrases[], feature_keywords[], missing_elements[], value_proposition_draft, requires_human_review, advisory}` |
-| `sales_objection_prep` *(v1.1)* | `objection_text: str`, `deal_id: str = ""` | Classifies an objection (`contract_legal`, `price`, `competitor`, `trust`, `timing`, `other`) with risk level and advisory playbook points — never replies. Legal objections escalate to `attorney_or_owner` | `{status, department, deal_id, category, risk_level, playbook_points[], legal_flag, recommended_escalation, requires_human_review, advisory}` |
+1. **No network.** No external connections, no API calls, no built-in LLM.
+2. **Draft-only communication.** `sales_draft_followup` returns
+   `sent: false` and stores the draft with status
+   `awaiting_owner_approval`; `sales_pre_send_check` returns `send: false`
+   and is advisory only — **nothing is ever sent by this server.**
+3. **Strict workspace.** Writes stay inside `SALES_MCP_WORKSPACE`; deal ids
+   are slugified (1–64 chars, no path separators or `..`) before they ever
+   become file names, and only appends happen to history files.
 
-## Safety boundary
-
-> **Sends nothing. Touches no external CRM. Approves no pricing or contracts.**
-> A human approves every send and every deal decision.
-
-- ❌ **No sending** — `sales_pre_send_check` is advisory (`send: false`),
-  `sales_draft_followup` only stores a draft (`sent: false`), and nothing in
-  this server opens a network connection
+- ❌ **No sending** — communication tools are advisory or draft-only, and no
+  function in this server opens a network connection
 - ❌ **No pricing / contract approval** — objections touching contract or
   legal terms escalate to attorney/Owner review; pricing questions are
   flagged for a human, never quoted
@@ -150,9 +166,6 @@ Stages: `lead` · `qualified` · `proposal` · `negotiation` · `won` · `lost`
   only append; nothing edits or deletes history
 - ✅ **Do-not-contact enforced** — suppressed emails/domains are blocked by
   the pre-send check and skipped (never stored) by `sales_import_deals`
-- ✅ **Least privilege** — writes only under the workspace data dir; deal ids
-  are slugified (1–64 chars, no path separators or `..`) before they ever
-  become file names
 - ✅ **Honest zeros** — missing/invalid data is reported as
   `missing_data` / `invalid_data`; an empty pipeline reports zeros, never
   invented deals
@@ -170,6 +183,7 @@ axis-sales-mcp/
 ├── README.md                     # this file
 ├── SOUL.md                       # identity/scope of the Sales department (Sales head)
 ├── ROADMAP.md                    # specialist team plan + skills/tools/plugins policy
+├── TOOLS.md                      # full tool specifications (shipped vs proposed)
 ├── data/
 │   ├── pipeline.json             # template: empty deals list (schema v1)
 │   ├── targets.json              # template: monthly target 0 (set your own)
@@ -180,6 +194,16 @@ axis-sales-mcp/
 ├── LICENSE                       # MIT License
 └── .gitignore                    # .venv, __pycache__, .env, sales/ + runtime files (leads/, drafts/, *.jsonl)
 ```
+
+## Vision and roadmap
+
+Today this build covers the sales workflow of AXIS Framework's Sales
+department. The roadmap grows **specialist agent teams per domain**
+(starting with discovery, proposal, and account-strategy specialists),
+deepening workflow by workflow. Sales MCP is **not** a replacement for
+salespeople or lawyers: its ideal user is the professional — or the
+prepared builder — who stays in charge of every decision. Full statement:
+[`ROADMAP.md`](ROADMAP.md).
 
 ## Part of AXIS Framework
 
@@ -193,13 +217,13 @@ catalog/marketplace. The AXIS Framework source repository is
 Extracted from SoloCorp OS (`axis_mcp/departments/sales_mcp.py`) — a faithful
 thin re-implementation: signatures, JSON shapes, and safety wording are
 identical to the original in every case. The parts removed are the imports
-tied to the monorepo (`axis_mcp.paths` / `bus_store` / `runtime_freshness`),
-replaced with an env workspace (`SALES_MCP_WORKSPACE` → `SOLOCORP_WORKSPACE`
-→ `./sales`), stdlib `json` with the same encoding, and a static runtime
-freshness stub. Thai keyword patterns are kept as unicode escapes so the
-source stays ASCII-only while still matching Thai text at runtime. The
-monorepo `profiles/11-sales/SOUL.md` charter is condensed into
-[`SOUL.md`](SOUL.md).
+tied to the monorepo (`axis_mcp.paths` / `axis_mcp.bus_store` /
+`axis_mcp.runtime_freshness`), replaced with an env workspace + stdlib
+`json.dumps` — because a standalone public repo cannot import `axis_mcp`.
+The v1.1 tools (`sales_import_deals`, `sales_followup_debt`,
+`sales_lead_memory`, `sales_draft_followup`, `sales_reply_triage`,
+`sales_translate_value`, `sales_objection_prep`) were built for this
+standalone release on top of that base.
 
 ## License
 
