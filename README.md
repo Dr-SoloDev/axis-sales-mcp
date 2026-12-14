@@ -4,6 +4,7 @@
 [![Python](https://img.shields.io/badge/Python-%3E%3D3.10-blue?style=flat-square)](pyproject.toml)
 [![MCP](https://img.shields.io/badge/MCP-stdio-orange?style=flat-square)](#2-run-it-in-1-minute-for-developers)
 [![Tools](https://img.shields.io/badge/tools-15-%23FF6B35?style=flat-square)](#tools-by-workflow)
+[![Version](https://img.shields.io/badge/version-v1.1-blue?style=flat-square)](#tools-by-workflow)
 
 > **Analyze sales data from files on your machine, draft follow-up messages,
 > and never send anything without human approval.**
@@ -11,6 +12,8 @@
 A standalone MCP server for AI agents (Claude Desktop, OpenCode, and other
 MCP clients). It works fully offline: no built-in LLM, no network calls, and
 all data stays in JSON files on your own machine.
+
+[![Sales MCP cover](media/cover.jpg)](media/cover.jpg)
 
 **Author:** Amnat Chaisirum · X: [@AChaisirum](https://x.com/AChaisirum)
 
@@ -184,6 +187,8 @@ axis-sales-mcp/
 ├── SOUL.md                       # identity/scope of the Sales department (Sales head)
 ├── ROADMAP.md                    # specialist team plan + skills/tools/plugins policy
 ├── TOOLS.md                      # full tool specifications (shipped vs proposed)
+├── media/
+│   └── cover.jpg                 # hero cover image (also the social-preview style art)
 ├── data/
 │   ├── pipeline.json             # template: empty deals list (schema v1)
 │   ├── targets.json              # template: monthly target 0 (set your own)
