@@ -1,3 +1,5 @@
+[![Sales MCP cover](media/cover.jpg)](media/cover.jpg)
+
 # Sales MCP — Standalone
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
@@ -12,8 +14,6 @@
 A standalone MCP server for AI agents (Claude Desktop, OpenCode, and other
 MCP clients). It works fully offline: no built-in LLM, no network calls, and
 all data stays in JSON files on your own machine.
-
-[![Sales MCP cover](media/cover.jpg)](media/cover.jpg)
 
 **Author:** Amnat Chaisirum · X: [@AChaisirum](https://x.com/AChaisirum)
 
